@@ -1,3 +1,11 @@
+"""
+Análise estatística (Friedman + post-hoc Nemenyi) dos resultados de MSE/MAPE
+gerados por barragens_rmr_2025_12_pipeline.py.
+
+Testado com Python 3.11 e a biblioteca autorank. Protocolo estatístico completo:
+Capítulo 3 (Seção "Testes de Hipótese") da dissertação.
+"""
+
 # ==============================================================================
 # FUNÇÃO AUXILIAR DE ANÁLISE
 # ==============================================================================

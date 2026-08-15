@@ -1,3 +1,11 @@
+"""
+Pipeline de previsão de volume de barragens (RMR) — ARIMA, SVR, MLP, Ensemble (NNLS)
+e reprodução dos modelos de literatura KG-LSTM, NST e EKLT.
+
+Testado com Python 3.11. Protocolo experimental completo, hiperparâmetros e
+discussão de fidelidade de implementação: Capítulos 3 e 4 da dissertação.
+"""
+
 # ==============================================================================
 # 1. IMPORTAÇÃO DAS BIBLIOTECAS
 # ==============================================================================
@@ -7,7 +15,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import warnings
 from itertools import product
-from tqdm.notebook import tqdm
+from tqdm import tqdm
 import copy
 import random
 
@@ -165,6 +173,14 @@ class SimplifiedNST:
     def build(self, input_shape):
         inp = Input(shape=input_shape)
 
+        # Estatísticas da própria janela, para a de-normalização da saída
+        mean = tf.keras.layers.Lambda(
+            lambda t: tf.squeeze(tf.reduce_mean(t, axis=1, keepdims=True), axis=1)
+        )(inp)
+        std = tf.keras.layers.Lambda(
+            lambda t: tf.squeeze(tf.math.reduce_std(t, axis=1, keepdims=True) + 1e-6, axis=1)
+        )(inp)
+
         x = tf.keras.layers.Lambda(self.non_stationary_norm)(inp)
 
         x = Dense(self.d_model)(x)
@@ -174,7 +190,13 @@ class SimplifiedNST:
 
         x = GlobalAveragePooling1D()(x)
 
-        out = Dense(1)(x)
+        out_norm = Dense(1)(x)
+
+        # De-normalização: devolve a previsão para a escala da janela
+        out = tf.keras.layers.Add()([
+            tf.keras.layers.Multiply()([out_norm, std]),
+            mean
+        ])
 
         model = Model(inp, out)
         model.compile(
@@ -456,7 +478,7 @@ class ForecastEngine:
             model_val = copy.deepcopy(model)
 
             for x_real in np.log1p(val.values):
-                fc = model_val.predict(n_periods=1)[0]
+                fc = np.asarray(model_val.predict(n_periods=1)).ravel()[0]
                 preds_val_log.append(fc)
                 model_val.update(x_real)
 
@@ -467,7 +489,7 @@ class ForecastEngine:
             model_test = copy.deepcopy(model_val)
 
             for x_real in np.log1p(test.values):
-                fc = model_test.predict(n_periods=1)[0]
+                fc = np.asarray(model_test.predict(n_periods=1)).ravel()[0]
                 preds_test_log.append(fc)
                 model_test.update(x_real)
 
@@ -654,7 +676,6 @@ class ForecastEngine:
 
         # Teste
         trainval = pd.concat([train, val])
-        # Xt_f, yt_f, X_test, y_test_scaled, sx, sy = self._prepare_xy(trainval, test, lags)
         Xt_f, yt_f, X_test, y_test_scaled, _, _ = self._prepare_xy(
             trainval, test, lags, scaler_x=sx, scaler_y=sy
         )
@@ -728,13 +749,20 @@ class ForecastEngine:
 
         train, val, test = self.dh.get_splits(name)
 
-        full_series = pd.concat([train, val, test]).values.astype(np.float32)
+        full_series_raw = pd.concat([train, val, test]).values.astype(np.float32)
 
-        X = full_series.reshape(-1, 1)
-        y = full_series
+        # Normalização (log1p + StandardScaler), no mesmo padrão dos demais modelos
+        full_series_log = np.log1p(full_series_raw)
+        scaler = StandardScaler()
+        full_series_scaled = scaler.fit_transform(
+            full_series_log.reshape(-1, 1)
+        ).ravel().astype(np.float32)
 
-        T = 6        
-        P = 1         
+        X = full_series_scaled.reshape(-1, 1)
+        y = full_series_scaled
+
+        T = 6
+        P = 1
         enc = 64
         dec = 64
 
@@ -747,12 +775,15 @@ class ForecastEngine:
             decoder_num_hidden=dec,
             batch_size=32,
             learning_rate=0.001,
-            epochs=50  
+            epochs=50
         )
 
         model.train()
 
-        preds_all = model.test(on_train=False)
+        preds_all_scaled = model.test(on_train=False)
+        preds_all = np.expm1(
+            scaler.inverse_transform(preds_all_scaled.reshape(-1, 1)).ravel()
+        )
 
         test_len = len(test)
         preds_test = preds_all[-test_len:]
@@ -829,4 +860,4 @@ class ResultsVisualizer:
 
             plt.tight_layout()
             plt.show()
-            print("-" * 100) 
+            print("-" * 100)
