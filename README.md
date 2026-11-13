@@ -1,0 +1,1 @@
+> **Versão final da dissertação (rev8):** o código que gera os resultados da versão final, revisada após a defesa, está na pasta [`rev8/`](rev8/). O código desta raiz corresponde à versão apresentada à banca (rev7) e foi mantido sem alterações.
