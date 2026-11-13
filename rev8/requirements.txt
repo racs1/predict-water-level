@@ -1,0 +1,17 @@
+# Python 3.11.9 — versões usadas na execução reportada na dissertação (rev8).
+# Todos os modelos foram executados em CPU.
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.17.1
+scikit-learn==1.5.2
+statsmodels==0.15.0
+pmdarima==2.1.1
+tensorflow==2.21.0
+keras==3.15.1
+torch==2.15.0          # versão CPU: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+autorank==1.3.0
+matplotlib==3.11.2
+seaborn==0.13.2
+openpyxl==3.1.5
+psutil==7.2.2
+tqdm==4.70.1

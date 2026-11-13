@@ -1,0 +1,16 @@
+# Dados da COMPESA: não podem ser redistribuídos (ver README, seção "Dados")
+*.xlsx
+*.xls
+*.csv
+
+# Saídas geradas pelos scripts
+saida_v2/
+saida_v2_preproc_time/
+saida_tex/
+*.pkl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
