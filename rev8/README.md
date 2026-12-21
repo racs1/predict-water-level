@@ -25,7 +25,7 @@ Histórico - Volume de Acumulação Barragens RMR - Dez.2025.xlsx
 
 O formato esperado é uma coluna `Timestamp` com a data e uma coluna por barragem com o volume em m³: `BITA`, `BOTAFOGO`, `CARPINA`, `DUAS UNAS`, `GOITÁ`, `PIRAPAMA`, `SICUPEMA`, `TAPACURÁ`, `UTINGA` e `VÁRZEA DO UNA`.
 
-O `.gitignore` desta pasta impede que planilhas e saídas sejam enviadas ao repositório por engano.
+O `.gitignore` na raiz do repositório impede que planilhas e saídas sejam enviadas ao repositório por engano.
 
 ## Ambiente
 
